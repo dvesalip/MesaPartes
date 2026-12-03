@@ -39,4 +39,14 @@ app.MapGet("/api/alertas", async (HttpContext ctx) => {
         await ctx.Response.Body.FlushAsync();
     }
 });
+app.MapGet("/api/reportes", () => {
+    var todos = gestor.ObtenerTodos();
+    return Results.Ok(new {
+        total = todos.Count,
+        pendientes = ReporteExpedientes.Pendientes(todos).Count,
+        porEstado = ReporteExpedientes.ConteoPorEstado(todos).ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
+        porTipo = ReporteExpedientes.ConteoPorTipo(todos).ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
+        promedioDiasAtencion = Math.Round(ReporteExpedientes.PromedioDiasAtencion(todos), 2)
+    });
+});
 app.Run();

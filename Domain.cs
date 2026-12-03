@@ -89,7 +89,29 @@ public class ExpedienteHistoriaClinica : Expediente
 
 public class PlazoVencidoEventArgs : EventArgs { public Expediente Expediente { get; } public int DiasDeRetraso { get; } public PlazoVencidoEventArgs(Expediente e, int d) { Expediente = e; DiasDeRetraso = d; } }
 
-public sealed class GestorMesaPartes
+public interface IGestionTramite
+{
+    Expediente RegistrarExpediente(TipoTramite tipo, string dni, string nombre, string detalle, DateTime fecha);
+    Expediente? BuscarPorCodigo(string codigo);
+    List<Expediente> VerificarVencimientos(DateTime hoy);
+}
+
+public static class ExpedienteFactory
+{
+    public static Expediente Crear(TipoTramite tipo, string codigo, Asegurado asegurado, DateTime fecha, string detalle)
+    {
+        return tipo switch
+        {
+            TipoTramite.Subsidio => new ExpedienteSubsidio(codigo, asegurado, fecha, int.Parse(detalle)),
+            TipoTramite.Reclamo => new ExpedienteReclamo(codigo, asegurado, fecha, detalle),
+            TipoTramite.HistoriaClinica => new ExpedienteHistoriaClinica(codigo, asegurado, fecha, detalle),
+            _ => throw new ArgumentException("Tipo de trámite no válido.")
+        };
+    }
+}
+
+
+public sealed class GestorMesaPartes : IGestionTramite
 {
     private static readonly Lazy<GestorMesaPartes> instancia = new(() => new GestorMesaPartes());
     public static GestorMesaPartes Instancia => instancia.Value;
@@ -100,13 +122,13 @@ public sealed class GestorMesaPartes
     public Expediente RegistrarExpediente(TipoTramite tipo, string dni, string nombre, string detalle, DateTime fecha)
     {
         string codigo = $"ESS-{correlativo:D3}";
-        Expediente nuevo = tipo switch {
-            TipoTramite.Subsidio => new ExpedienteSubsidio(codigo, new Asegurado(dni, nombre), fecha, int.Parse(detalle)),
-            TipoTramite.Reclamo => new ExpedienteReclamo(codigo, new Asegurado(dni, nombre), fecha, detalle),
-            _ => new ExpedienteHistoriaClinica(codigo, new Asegurado(dni, nombre), fecha, detalle)
-        };
-        expedientes.Add(nuevo); correlativo++; return nuevo;
+        Expediente nuevo = ExpedienteFactory.Crear(tipo, codigo, new Asegurado(dni, nombre), fecha, detalle);
+        expedientes.Add(nuevo);
+        correlativo++;
+        return nuevo;
     }
+
+   
     public Expediente? BuscarPorCodigo(string codigo) => expedientes.FirstOrDefault(e => e.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase));
     public void Derivar(string c, string r, DateTime f) => BuscarPorCodigo(c)?.CambiarEstado(Estado.Derivado, r, f, "Derivado.");
     public void Atender(string c, string r, DateTime f) => BuscarPorCodigo(c)?.CambiarEstado(Estado.Atendido, r, f, "Atendido.");
@@ -120,4 +142,23 @@ public sealed class GestorMesaPartes
     }
     public IReadOnlyList<Expediente> ObtenerTodos() => expedientes.AsReadOnly();
     public void Reiniciar() { expedientes.Clear(); correlativo = 1; AlertaPlazoVencido = null; }
+}
+
+public static class ReporteExpedientes
+{
+    public static List<Expediente> Pendientes(IEnumerable<Expediente> lista) => lista.Where(e => e.EstaPendiente).ToList();
+    
+    public static List<Expediente> Vencidos(IEnumerable<Expediente> lista, DateTime hoy) => lista.Where(e => e.EstaVencido(hoy)).ToList();
+    
+    public static Dictionary<Estado, int> ConteoPorEstado(IEnumerable<Expediente> lista) => lista.GroupBy(e => e.EstadoActual).ToDictionary(g => g.Key, g => g.Count());
+    
+    public static Dictionary<TipoTramite, int> ConteoPorTipo(IEnumerable<Expediente> lista) => lista.GroupBy(e => e.Tipo).ToDictionary(g => g.Key, g => g.Count());
+    
+    public static double PromedioDiasAtencion(IEnumerable<Expediente> lista)
+    {
+        var dias = lista.Select(e => e.DiasDeAtencion()).Where(d => d.HasValue).Select(d => d.GetValueOrDefault()).ToList();
+        if (dias.Count == 0) return 0;
+        int total = dias.Aggregate(0, (suma, d) => suma + d);
+        return (double)total / dias.Count;
+    }
 }

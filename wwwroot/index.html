@@ -41,6 +41,7 @@
         .panel-header {
             background-color: #e4e2e0; background-image: linear-gradient(to bottom, #f5f5f5, #e4e2e0);
             padding: 6px 10px; font-weight: bold; color: var(--essalud-azul-oscuro); border-bottom: 1px solid #ccc;
+            display: flex; justify-content: space-between; align-items: center;
         }
 
         .panel-body { padding: 15px; background-color: #fff; flex-grow: 1; }
@@ -70,6 +71,10 @@
         .alert-box { background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 10px; color: #721c24; font-weight: bold; margin-bottom: 10px;}
         .acciones-footer { text-align: right; padding: 10px; background-color: #e4e2e0; border-top: 1px solid #ccc; }
 
+        /* Estilos para el buscador */
+        .search-box { display: flex; gap: 5px; }
+        .search-box input { padding: 4px; border: 1px solid #999; font-family: inherit; font-size: 12px; }
+
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); justify-content: center; align-items: center; }
         .modal-window { background: #f0f0f0; width: 500px; border: 1px solid #005A9C; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
         .modal-title { background: var(--essalud-azul-oscuro); color: white; padding: 8px 12px; font-weight: bold; display: flex; justify-content: space-between; }
@@ -81,7 +86,6 @@
 
     <div class="header">
         <div class="header-left">
-            <!-- Recuerda cambiar el .webp o .avif o .png según tu archivo -->
             <img class="logo-img" src="essalud.avif" alt="Logo EsSalud">
             <h1>Sistema de Mesa de Partes</h1>
         </div>
@@ -89,17 +93,18 @@
     </div>
 
     <div class="container">
+        <!-- Panel Izquierdo: Registro -->
         <div class="panel" style="flex: 0 0 350px;">
             <div class="panel-header">Registrar Nuevo Expediente</div>
             <div class="panel-body">
                 <form id="form">
                     <div class="form-group">
                         <label>Tipo de Trámite:</label>
-                        <select id="tipo" required>
-                            <option value="Subsidio">Subsidio por Incapacidad (15 días)</option>
-                            <option value="Reclamo">Reclamo por Demora (10 días)</option>
-                            <option value="HistoriaClinica">Copia de Historia Clínica (5 días)</option>
-                        </select>
+                        <select id="tipo" required onchange="cambiarDetalle()">
+    <option value="Subsidio">Subsidio por Incapacidad (15 días)</option>
+    <option value="Reclamo">Reclamo por Demora (10 días)</option>
+    <option value="HistoriaClinica">Copia de Historia Clínica (5 días)</option>
+</select>
                     </div>
                     <div class="form-group">
                         <label>DNI del Asegurado:</label>
@@ -111,7 +116,7 @@
                     </div>
                     <div class="form-group">
                         <label>Detalle / Motivo:</label>
-                        <input type="text" id="detalle" placeholder="Ej: 15 / Dolor" required>
+                        <input type="text" id="detalle" placeholder="Ej: 15" required>
                     </div>
                     <div style="text-align: right; margin-top: 20px;">
                         <button type="submit" class="btn btn-primary">Grabar Expediente</button>
@@ -120,8 +125,17 @@
             </div>
         </div>
 
+        <!-- Panel Derecho: Tabla y Buscador -->
         <div class="panel">
-            <div class="panel-header">Bandeja de Expedientes</div>
+            <div class="panel-header">
+                <span>Bandeja de Expedientes</span>
+                <!-- BUSCADOR AGREGADO AQUÍ -->
+                <div class="search-box">
+                    <input type="text" id="input-buscar" placeholder="Buscar código (ESS-001)">
+                    <button class="btn" onclick="buscarExpediente()" style="padding: 4px 10px;">🔍</button>
+                    <button class="btn" onclick="cargar()" style="padding: 4px 10px;">🔄</button>
+                </div>
+            </div>
             <div class="panel-body" style="padding: 0;">
                 <div id="alertas-container" style="padding: 10px;"></div>
                 <table class="data-grid">
@@ -138,6 +152,10 @@
                 </table>
             </div>
             <div class="acciones-footer">
+                <!-- BOTÓN DE REPORTES AGREGADO -->
+                <button class="btn" onclick="generarReporte()" style="background-color: #cce5ff; border-color: #b8daff; color: #004085; font-weight: bold; margin-right: 10px;">
+                    📊 Ver Reportes
+                </button>
                 <button class="btn" onclick="simularTiempo()" style="background-color: #d1e7dd; border-color: #badbcc; color: #0f5132; font-weight: bold; margin-right: 10px;">
                     ⏳ Simular paso de 1 mes
                 </button>
@@ -146,6 +164,7 @@
         </div>
     </div>
 
+    <!-- Modal de Ayuda -->
     <div class="modal-overlay" id="modalAyuda">
         <div class="modal-window">
             <div class="modal-title">
@@ -153,23 +172,18 @@
                 <span style="cursor:pointer;" onclick="cerrarAyuda()">✕</span>
             </div>
             <div class="modal-content">
-    <p><b>Bienvenido al Sistema de Mesa de Partes Digital.</b></p>
-    <p>Este sistema permite registrar y hacer seguimiento a los trámites de los asegurados, garantizando la seguridad de sus datos.</p>
-    
-    <h4 style="color: #005A9C; margin-bottom: 5px;">📌 1. Registro Seguro</h4>
-    <p>Ingrese el DNI de 8 dígitos. Por normativa de protección de datos (Ley N° 29733), el sistema enmascara automáticamente los primeros dígitos, guardando solo una huella criptográfica (Hash) para validación.</p>
+                <h4 style="color: #005A9C; margin-bottom: 5px;">📌 1. Registro Seguro</h4>
+                <p>Ingrese el DNI de 8 dígitos. Por normativa de protección de datos (Ley N° 29733), el sistema enmascara automáticamente los primeros dígitos, guardando solo una huella criptográfica (Hash) para validación.</p>
 
-    <h4 style="color: #005A9C; margin-bottom: 5px;">🔄 2. Ciclo de Vida del Expediente</h4>
-    <p>Para evitar pérdidas, los trámites siguen un flujo estricto. El sistema <b>no permite saltarse pasos</b>:</p>
-    <ul>
-        <li><b>Recibido:</b> El trámite ingresa. Use el botón <i>Derivar</i> para enviarlo al área correspondiente (ej. Medicina).</li>
-        <li><b>Derivado:</b> El área lo recibe. Use el botón <i>Atender</i> cuando se resuelva el caso.</li>
-        <li><b>Atendido:</b> Use el botón <i>Archivar</i> para cerrar el expediente definitivamente.</li>
-    </ul>
+                <h4 style="color: #005A9C; margin-bottom: 5px;">🔄 2. Ciclo de Vida del Expediente</h4>
+                <p>Los trámites siguen un flujo estricto. El sistema <b>no permite saltarse pasos</b>: Recibido ➔ Derivado ➔ Atendido ➔ Archivado.</p>
 
-    <h4 style="color: #005A9C; margin-bottom: 5px;">🚨 3. Alertas de Vencimiento</h4>
-    <p>El sistema monitorea los plazos automáticamente. Si un trámite pendiente supera los días permitidos, se dispara una alerta en tiempo real. <i>(Para fines de demostración, use el botón verde "Simular paso de 1 mes").</i></p>
-</div>
+                <h4 style="color: #005A9C; margin-bottom: 5px;">🔍 3. Búsqueda y Reportes</h4>
+                <p>Use la lupa de la bandeja para buscar un expediente específico por su código. Use el botón "Ver Reportes" para generar estadísticas automáticas (LINQ).</p>
+
+                <h4 style="color: #005A9C; margin-bottom: 5px;">🚨 4. Alertas de Vencimiento</h4>
+                <p>El sistema monitorea los plazos automáticamente. Use el botón "Simular paso de 1 mes" para ver cómo las alertas rojas saltan en tiempo real (Eventos).</p>
+            </div>
             <div class="modal-footer">
                 <button class="btn" onclick="cerrarAyuda()">Aceptar</button>
             </div>
@@ -177,19 +191,95 @@
     </div>
 
     <script>
+
+function cambiarDetalle() {
+    const tipo = document.getElementById('tipo').value;
+    const detalle = document.getElementById('detalle');
+    
+    if (tipo === 'Subsidio') {
+        detalle.placeholder = 'Ej: 15 (solo el número de días)';
+        detalle.type = 'number'; // Solo permite números
+    } else if (tipo === 'Reclamo') {
+        detalle.placeholder = 'Ej: Demora en entrega de medicamentos';
+        detalle.type = 'text';
+    } else {
+        detalle.placeholder = 'Ej: HC-12345';
+        detalle.type = 'text';
+    }
+    detalle.value = ''; // Limpia la caja cuando cambias de opción
+}
+
+// Llamamos a la función al cargar la página para que empiece en modo "Subsidio"
+document.addEventListener('DOMContentLoaded', cambiarDetalle);
+
         const API = '/api';
         function abrirAyuda() { document.getElementById('modalAyuda').style.display = 'flex'; }
         function cerrarAyuda() { document.getElementById('modalAyuda').style.display = 'none'; }
 
-        // Alertas que llegan por Eventos (Server-Sent Events)
+        // Alertas de Eventos
         new EventSource(`${API}/alertas`).onmessage = (e) => {
             const d = JSON.parse(e.data);
             document.getElementById('alertas-container').innerHTML += `<div class="alert-box">¡ALERTA! El expediente ${d.codigo} ha superado su plazo por ${d.dias} días.</div>`;
         };
 
+        // Cargar todos los expedientes
         async function cargar() {
+            document.getElementById('input-buscar').value = ''; // Limpiar buscador
             const res = await fetch(`${API}/expedientes`);
             const data = await res.json();
+            renderizarTabla(data);
+        }
+
+        // BUSCAR EXPEDIENTE POR CÓDIGO (Usa el endpoint de C#)
+        async function buscarExpediente() {
+            const codigo = document.getElementById('input-buscar').value.trim();
+            if (!codigo) return cargar(); // Si está vacío, muestra todos
+
+            const res = await fetch(`${API}/expedientes/${codigo}`);
+            if (res.ok) {
+                const data = await res.json();
+                renderizarTabla([data]); // Lo ponemos en un arreglo para pintarlo
+            } else {
+                document.getElementById('tabla').innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:red;">No se encontró ningún expediente con ese código.</td></tr>';
+            }
+        }
+
+        // REEMPLAZA LA FUNCIÓN generarReporte() POR ESTA:
+async function generarReporte() {
+    try {
+        const res = await fetch(`${API}/reportes`);
+        if (!res.ok) {
+            alert("El servidor no pudo generar el reporte.");
+            return;
+        }
+        
+        const data = await res.json();
+        
+        let texto = "📊 REPORTE GENERAL DE LA MESA DE PARTES\n\n";
+        texto += `Total de expedientes: ${data.total}\n`;
+        texto += `Expedientes pendientes: ${data.pendientes}\n`;
+        texto += `Promedio de días de atención: ${data.promedioDiasAtencion}\n\n`;
+        
+        texto += "--- POR ESTADO ---\n";
+        for (let estado in data.porEstado) {
+            texto += `• ${estado}: ${data.porEstado[estado]}\n`;
+        }
+        
+        texto += "\n--- POR TIPO DE TRÁMITE ---\n";
+        for (let tipo in data.porTipo) {
+            texto += `• ${tipo}: ${data.porTipo[tipo]}\n`;
+        }
+        
+        // Mostramos el reporte en una ventana
+        alert(texto);
+        
+    } catch (error) {
+        alert("Hubo un error al leer los datos: " + error.message);
+    }
+}
+
+        // Función compartida para pintar la tabla
+        function renderizarTabla(data) {
             const tbody = document.getElementById('tabla');
             tbody.innerHTML = '';
             
@@ -220,6 +310,7 @@
             });
         }
 
+        // Registrar
         document.getElementById('form').onsubmit = async (e) => {
             e.preventDefault();
             const body = {
@@ -241,11 +332,7 @@
         };
 
         async function accion(codigo, tipo) {
-            let etiqueta = '';
-            if (tipo === 'derivar') etiqueta = '¿A qué área lo envía? (Escriba: Medicina, Legal, etc.)';
-            else if (tipo === 'atender') etiqueta = '¿Quién lo atendió? (Escriba su nombre)';
-            else etiqueta = '¿Quién lo archiva?';
-
+            const etiqueta = tipo === 'derivar' ? 'Ingrese el Área (ej. Medicina)' : 'Ingrese el responsable';
             const resp = prompt(etiqueta);
             if (resp) {
                 await fetch(`${API}/expedientes/${codigo}/${tipo}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responsable: resp }) });
@@ -253,35 +340,31 @@
             }
         }
 
-        // CORRECCIÓN: Función para simular el paso de 1 mes
         async function simularTiempo() {
-    // 1. Llamamos al backend sin enviar nada (C# ya sabe que debe sumar 30 días)
-    const res = await fetch(`${API}/vencimientos`, { method: 'POST' });
-    const data = await res.json(); 
-    const vencidos = data.vencidos; 
+            const res = await fetch(`${API}/vencimientos`, { method: 'POST' });
+            const data = await res.json(); 
+            const vencidos = data.vencidos; 
 
-    if (!vencidos || vencidos.length === 0) {
-        alert('No se encontraron expedientes vencidos. Asegúrate de tener un trámite en estado "Recibido" o "Derivado".');
-    } else {
-        alert(`¡El sistema avanzó 30 días y encontró ${vencidos.length} expediente(s) vencido(s)! Mira las alertas rojas.`);
-        
-        // 2. FORZAMOS que la alerta roja se pinte en la pantalla directamente
-        const cont = document.getElementById('alertas-container');
-        cont.innerHTML = ''; // Limpiamos alertas anteriores
-        vencidos.forEach(v => {
-            cont.innerHTML += `<div class="alert-box">¡ALERTA! El expediente <b>${v.codigo}</b> de ${v.aseguradoNombre} ha superado su plazo de ${v.plazoDias} días.</div>`;
-        });
-    }
-}
-
-        async function reiniciar() {
-            if (confirm('¿Está seguro de limpiar todo el sistema? Esto eliminará todos los expedientes.')) {
-                await fetch(`${API}/reiniciar`, { method: 'POST' });
-                cargar();
-                document.getElementById('alertas-container').innerHTML = '';
+            if (!vencidos || vencidos.length === 0) {
+                alert('No se encontraron expedientes vencidos.');
+            } else {
+                alert(`¡El sistema avanzó 30 días y encontró ${vencidos.length} vencido(s)!`);
+                const cont = document.getElementById('alertas-container');
+                cont.innerHTML = '';
+                vencidos.forEach(v => {
+                    cont.innerHTML += `<div class="alert-box">¡ALERTA! El expediente <b>${v.codigo}</b> de ${v.aseguradoNombre} ha superado su plazo.</div>`;
+                });
             }
         }
 
+        async function reiniciar() {
+            if(confirm('¿Borrar todos los datos?')) {
+                await fetch(`${API}/reiniciar`, { method: 'POST' });
+                document.getElementById('alertas-container').innerHTML = '';
+                cargar();
+            }
+        }
+        
         cargar();
     </script>
 </body>
