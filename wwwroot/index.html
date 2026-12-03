@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mesa de Partes - EsSalud</title>
+    <style>
+        :root {
+            --essalud-azul-oscuro: #005A9C;
+            --fondo-gris: #d4d0c8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background-color: var(--fondo-gris);
+            margin: 0; padding: 0; font-size: 13px;
+        }
+
+        .header {
+            background-color: #ffffff; padding: 10px 20px; display: flex;
+            justify-content: space-between; align-items: center;
+            border-bottom: 4px solid var(--essalud-azul-oscuro);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header-left { display: flex; align-items: center; }
+        .logo-img { height: 60px; margin-right: 20px; }
+        .header h1 { margin: 0; font-size: 22px; color: var(--essalud-azul-oscuro); font-weight: bold; }
+
+        .btn-ayuda {
+            padding: 8px 15px; background-color: var(--essalud-azul-oscuro);
+            color: white; border: none; border-radius: 3px; cursor: pointer; font-weight: bold;
+        }
+
+        .container { display: flex; padding: 20px; gap: 20px; max-width: 1200px; margin: 0 auto; }
+
+        .panel {
+            background-color: #f0f0f0; border: 1px solid #999; border-radius: 3px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.1); flex: 1; display: flex; flex-direction: column;
+        }
+
+        .panel-header {
+            background-color: #e4e2e0; background-image: linear-gradient(to bottom, #f5f5f5, #e4e2e0);
+            padding: 6px 10px; font-weight: bold; color: var(--essalud-azul-oscuro); border-bottom: 1px solid #ccc;
+        }
+
+        .panel-body { padding: 15px; background-color: #fff; flex-grow: 1; }
+
+        .form-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .form-group label { margin-bottom: 5px; color: #333; font-weight: bold; }
+        .form-group input, .form-group select { padding: 6px; border: 1px solid #7a7a7a; font-family: inherit; }
+        
+        .btn {
+            padding: 7px 15px; border: 1px solid #707070; background-color: #e1e1e1;
+            background-image: linear-gradient(to bottom, #f9f9f9, #e1e1e1);
+            cursor: pointer; font-family: inherit; font-size: 13px; border-radius: 2px;
+        }
+        .btn:hover { background-image: linear-gradient(to bottom, #ffffff, #d1d1d1); }
+        
+        .btn-primary {
+            border-color: var(--essalud-azul-oscuro); color: white;
+            background-color: var(--essalud-azul-oscuro);
+            background-image: linear-gradient(to bottom, #0073c6, var(--essalud-azul-oscuro));
+            font-weight: bold;
+        }
+
+        .data-grid { width: 100%; border-collapse: collapse; border: 1px solid #999; }
+        .data-grid th { background-color: #e4e2e0; border: 1px solid #999; padding: 8px; text-align: left; color: #333; }
+        .data-grid td { border: 1px solid #ccc; padding: 8px; background-color: #fff; }
+
+        .alert-box { background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 10px; color: #721c24; font-weight: bold; margin-bottom: 10px;}
+        .acciones-footer { text-align: right; padding: 10px; background-color: #e4e2e0; border-top: 1px solid #ccc; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); justify-content: center; align-items: center; }
+        .modal-window { background: #f0f0f0; width: 500px; border: 1px solid #005A9C; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+        .modal-title { background: var(--essalud-azul-oscuro); color: white; padding: 8px 12px; font-weight: bold; display: flex; justify-content: space-between; }
+        .modal-content { padding: 20px; background: white; border-bottom: 1px solid #ccc; line-height: 1.6; }
+        .modal-footer { padding: 10px 20px; text-align: right; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-left">
+            <!-- Recuerda cambiar el .webp o .avif o .png según tu archivo -->
+            <img class="logo-img" src="essalud.avif" alt="Logo EsSalud">
+            <h1>Sistema de Mesa de Partes</h1>
+        </div>
+        <button class="btn-ayuda" onclick="abrirAyuda()">❓ Ayuda / Manual</button>
+    </div>
+
+    <div class="container">
+        <div class="panel" style="flex: 0 0 350px;">
+            <div class="panel-header">Registrar Nuevo Expediente</div>
+            <div class="panel-body">
+                <form id="form">
+                    <div class="form-group">
+                        <label>Tipo de Trámite:</label>
+                        <select id="tipo" required>
+                            <option value="Subsidio">Subsidio por Incapacidad (15 días)</option>
+                            <option value="Reclamo">Reclamo por Demora (10 días)</option>
+                            <option value="HistoriaClinica">Copia de Historia Clínica (5 días)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>DNI del Asegurado:</label>
+                        <input type="text" id="dni" maxlength="8" placeholder="Ej: 12345678" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre Completo:</label>
+                        <input type="text" id="nombre" placeholder="Ej: Maria Quispe" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Detalle / Motivo:</label>
+                        <input type="text" id="detalle" placeholder="Ej: 15 / Dolor" required>
+                    </div>
+                    <div style="text-align: right; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary">Grabar Expediente</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">Bandeja de Expedientes</div>
+            <div class="panel-body" style="padding: 0;">
+                <div id="alertas-container" style="padding: 10px;"></div>
+                <table class="data-grid">
+                    <thead>
+                        <tr>
+                            <th width="80">Código</th>
+                            <th>Asegurado</th>
+                            <th width="100">DNI</th>
+                            <th width="100">Estado</th>
+                            <th width="150">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla"></tbody>
+                </table>
+            </div>
+            <div class="acciones-footer">
+                <button class="btn" onclick="simularTiempo()" style="background-color: #d1e7dd; border-color: #badbcc; color: #0f5132; font-weight: bold; margin-right: 10px;">
+                    ⏳ Simular paso de 1 mes
+                </button>
+                <button class="btn" onclick="reiniciar()" style="color: red;">Limpiar Sistema</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalAyuda">
+        <div class="modal-window">
+            <div class="modal-title">
+                <span>Ayuda - Mesa de Partes EsSalud</span>
+                <span style="cursor:pointer;" onclick="cerrarAyuda()">✕</span>
+            </div>
+            <div class="modal-content">
+    <p><b>Bienvenido al Sistema de Mesa de Partes Digital.</b></p>
+    <p>Este sistema permite registrar y hacer seguimiento a los trámites de los asegurados, garantizando la seguridad de sus datos.</p>
+    
+    <h4 style="color: #005A9C; margin-bottom: 5px;">📌 1. Registro Seguro</h4>
+    <p>Ingrese el DNI de 8 dígitos. Por normativa de protección de datos (Ley N° 29733), el sistema enmascara automáticamente los primeros dígitos, guardando solo una huella criptográfica (Hash) para validación.</p>
+
+    <h4 style="color: #005A9C; margin-bottom: 5px;">🔄 2. Ciclo de Vida del Expediente</h4>
+    <p>Para evitar pérdidas, los trámites siguen un flujo estricto. El sistema <b>no permite saltarse pasos</b>:</p>
+    <ul>
+        <li><b>Recibido:</b> El trámite ingresa. Use el botón <i>Derivar</i> para enviarlo al área correspondiente (ej. Medicina).</li>
+        <li><b>Derivado:</b> El área lo recibe. Use el botón <i>Atender</i> cuando se resuelva el caso.</li>
+        <li><b>Atendido:</b> Use el botón <i>Archivar</i> para cerrar el expediente definitivamente.</li>
+    </ul>
+
+    <h4 style="color: #005A9C; margin-bottom: 5px;">🚨 3. Alertas de Vencimiento</h4>
+    <p>El sistema monitorea los plazos automáticamente. Si un trámite pendiente supera los días permitidos, se dispara una alerta en tiempo real. <i>(Para fines de demostración, use el botón verde "Simular paso de 1 mes").</i></p>
+</div>
+            <div class="modal-footer">
+                <button class="btn" onclick="cerrarAyuda()">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api';
+        function abrirAyuda() { document.getElementById('modalAyuda').style.display = 'flex'; }
+        function cerrarAyuda() { document.getElementById('modalAyuda').style.display = 'none'; }
+
+        // Alertas que llegan por Eventos (Server-Sent Events)
+        new EventSource(`${API}/alertas`).onmessage = (e) => {
+            const d = JSON.parse(e.data);
+            document.getElementById('alertas-container').innerHTML += `<div class="alert-box">¡ALERTA! El expediente ${d.codigo} ha superado su plazo por ${d.dias} días.</div>`;
+        };
+
+        async function cargar() {
+            const res = await fetch(`${API}/expedientes`);
+            const data = await res.json();
+            const tbody = document.getElementById('tabla');
+            tbody.innerHTML = '';
+            
+            if(data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">No hay expedientes registrados.</td></tr>';
+                return;
+            }
+
+            data.forEach(ex => {
+                let accionBoton = '';
+                if (ex.estadoActual === 'Recibido') accionBoton = `<button class="btn" onclick="accion('${ex.codigo}', 'derivar')">Derivar</button>`;
+                else if (ex.estadoActual === 'Derivado') accionBoton = `<button class="btn" onclick="accion('${ex.codigo}', 'atender')">Atender</button>`;
+                else if (ex.estadoActual === 'Atendido') accionBoton = `<button class="btn" onclick="accion('${ex.codigo}', 'archivar')">Archivar</button>`;
+                
+                let colorEstado = '#333';
+                if(ex.estadoActual === 'Recibido') colorEstado = 'var(--essalud-azul-oscuro)';
+                if(ex.estadoActual === 'Derivado') colorEstado = '#b8860b';
+                if(ex.estadoActual === 'Atendido') colorEstado = '#008000';
+                if(ex.estadoActual === 'Archivado') colorEstado = '#666';
+
+                tbody.innerHTML += `<tr>
+                    <td><b>${ex.codigo}</b></td>
+                    <td>${ex.aseguradoNombre}</td>
+                    <td style="font-family: monospace;">${ex.dniEnmascarado}</td>
+                    <td style="color: ${colorEstado}; font-weight: bold;">${ex.estadoActual}</td>
+                    <td>${accionBoton}</td>
+                </tr>`;
+            });
+        }
+
+        document.getElementById('form').onsubmit = async (e) => {
+            e.preventDefault();
+            const body = {
+                tipo: document.getElementById('tipo').value,
+                dni: document.getElementById('dni').value,
+                nombre: document.getElementById('nombre').value,
+                detalle: document.getElementById('detalle').value
+            };
+            const res = await fetch(`${API}/expedientes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            
+            if (res.ok) { 
+                alert('Expediente registrado correctamente.');
+                e.target.reset(); 
+                cargar(); 
+            } else { 
+                const err = await res.json(); 
+                alert('Error: ' + err.error); 
+            }
+        };
+
+        async function accion(codigo, tipo) {
+            let etiqueta = '';
+            if (tipo === 'derivar') etiqueta = '¿A qué área lo envía? (Escriba: Medicina, Legal, etc.)';
+            else if (tipo === 'atender') etiqueta = '¿Quién lo atendió? (Escriba su nombre)';
+            else etiqueta = '¿Quién lo archiva?';
+
+            const resp = prompt(etiqueta);
+            if (resp) {
+                await fetch(`${API}/expedientes/${codigo}/${tipo}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ responsable: resp }) });
+                cargar();
+            }
+        }
+
+        // CORRECCIÓN: Función para simular el paso de 1 mes
+        async function simularTiempo() {
+    // 1. Llamamos al backend sin enviar nada (C# ya sabe que debe sumar 30 días)
+    const res = await fetch(`${API}/vencimientos`, { method: 'POST' });
+    const data = await res.json(); 
+    const vencidos = data.vencidos; 
+
+    if (!vencidos || vencidos.length === 0) {
+        alert('No se encontraron expedientes vencidos. Asegúrate de tener un trámite en estado "Recibido" o "Derivado".');
+    } else {
+        alert(`¡El sistema avanzó 30 días y encontró ${vencidos.length} expediente(s) vencido(s)! Mira las alertas rojas.`);
+        
+        // 2. FORZAMOS que la alerta roja se pinte en la pantalla directamente
+        const cont = document.getElementById('alertas-container');
+        cont.innerHTML = ''; // Limpiamos alertas anteriores
+        vencidos.forEach(v => {
+            cont.innerHTML += `<div class="alert-box">¡ALERTA! El expediente <b>${v.codigo}</b> de ${v.aseguradoNombre} ha superado su plazo de ${v.plazoDias} días.</div>`;
+        });
+    }
+}
+
+        async function reiniciar() {
+            if (confirm('¿Está seguro de limpiar todo el sistema? Esto eliminará todos los expedientes.')) {
+                await fetch(`${API}/reiniciar`, { method: 'POST' });
+                cargar();
+                document.getElementById('alertas-container').innerHTML = '';
+            }
+        }
+
+        cargar();
+    </script>
+</body>
+</html>
